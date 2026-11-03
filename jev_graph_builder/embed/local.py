@@ -21,7 +21,20 @@ class SentenceTransformersEmbedder:
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         def _run() -> list[list[float]]:
-            vecs = self._model.encode(texts, batch_size=self.batch_size, normalize_embeddings=self.normalize, show_progress_bar=False)
+            try:
+                vecs = self._encode(texts)
+            except RuntimeError as exc:
+                # A GPU another process has filled: finish on the CPU (same model, same vectors) rather than fail.
+                if "out of memory" not in str(exc) or str(self._model.device) == "cpu":
+                    raise
+                import torch
+
+                torch.cuda.empty_cache()
+                self._model.to("cpu")
+                vecs = self._encode(texts)
             return [v.tolist() for v in vecs]
 
         return await asyncio.to_thread(_run)
+
+    def _encode(self, texts: list[str]):
+        return self._model.encode(texts, batch_size=self.batch_size, normalize_embeddings=self.normalize, show_progress_bar=False)
