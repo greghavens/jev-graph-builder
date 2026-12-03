@@ -99,6 +99,7 @@ def bootstrap(paths: list[str] = typer.Argument(None, help="Defaults to corpus.y
 def build(docs: list[str] = typer.Argument(..., help="Document files or directories"),
           corpus: Optional[str] = typer.Option(None, "--corpus", help="Corpus id (default: the config file's)"),
           db: Optional[str] = typer.Option(None, "--db", help="Postgres DSN (default: the config file's; with none, a local pgvector container is started)"),
+          work_dir: Optional[Path] = typer.Option(None, "--work-dir", help="Directory for build state; created on first use"),
           registry: Optional[Path] = typer.Option(None, "--registry", help="Registry directory (default: the config file's)"),
           by: Optional[str] = typer.Option(None, "--by", help="Approver recorded at the gates (default: the OS user)"),
           stop_after: Optional[str] = typer.Option(None, "--stop-after",
@@ -113,6 +114,12 @@ def build(docs: list[str] = typer.Argument(..., help="Document files or director
     from jev_graph_builder.build import STOPPED_AS_ASKED, Builder, check_stop_after, configure
 
     check_stop_after(stop_after)
+    if work_dir is not None:
+        docs = [str(Path(doc).absolute()) for doc in docs]
+        if registry is not None:
+            registry = registry.absolute()
+        work_dir.mkdir(parents=True, exist_ok=True)
+        os.chdir(work_dir)
     configure(docs, corpus, db, registry, _state["harness"])
 
     def approver(kind: str, shown: dict[str, Any]) -> bool:

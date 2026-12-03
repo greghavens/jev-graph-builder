@@ -8,6 +8,8 @@ auth, so there is no password to store. Everything about it comes from
 
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
 import shutil
 import subprocess
 import time
@@ -46,6 +48,11 @@ def _create(rt: str, name: str, profile: dict[str, Any]) -> None:
 
 def ensure(profile: dict[str, Any]) -> str:
     """Start (or reuse) the container, wait until it accepts TCP connections, return its DSN."""
+    # New starter registries isolate local Postgres by workspace. Existing registries
+    # with literal names keep their original container and persistent data volume.
+    workspace = hashlib.sha256(bytes(Path.cwd())).hexdigest()[:16]
+    profile = {**profile, "container": profile["container"].replace("{workspace}", workspace),
+               "volume": profile["volume"].replace("{workspace}", workspace)}
     rt, name = _runtime(profile), profile["container"]
     state = _run([rt, "inspect", "--format", "{{.State.Running}}", name], check=False)
     if state.returncode:

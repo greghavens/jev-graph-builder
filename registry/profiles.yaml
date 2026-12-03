@@ -201,8 +201,8 @@ embedding:
 postgres:
   local:
     image: docker.io/pgvector/pgvector:pg16
-    container: jev-graph-builder-pg
-    volume: jev-graph-builder-pgdata
+    container: jev-graph-builder-pg-{workspace}
+    volume: jev-graph-builder-pgdata-{workspace}
     database: jev_graph_builder
     user: postgres
     data_dir: /var/lib/postgresql/data
